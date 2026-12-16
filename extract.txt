@@ -1,0 +1,19 @@
+Extraction method (reproducible agent instructions)
+
+1. Open the chart page ("Open your chart" link in GA6 Question 2) in a logged-in browser (Playwright).
+2. The page embeds its data in an inline <script>: const {type,points}={...}.
+   Each point has a label (D01..D12), a coarse "bucket" (y position, ~round(value/5000))
+   and an "image": a base64 PNG showing the exact revenue in digits.
+3. Run in the page (browser_evaluate):
+
+   const t=[...document.scripts][0].textContent;
+   const pts=JSON.parse(t.match(/=(\{"type".*?\]\});/)[1]).points;
+   const d=document.createElement('div'); d.id='big';
+   d.style.cssText='position:fixed;top:0;left:0;z-index:99999;background:#fff;padding:10px';
+   pts.forEach(p=>{const r=document.createElement('div');r.textContent=p.label+' b'+p.bucket;
+     const i=new Image();i.src=p.image;i.style.cssText='width:192px;height:66px';r.append(i);d.append(r)});
+   document.body.append(d);
+
+4. Screenshot #big and read the digits for each label (vision model).
+5. Sanity check: round(value/5000) == bucket for every point (all 12 match).
+6. Write {"assignment": "<Assignment ID shown on page>", "values": {label: integer}} to report.json.
